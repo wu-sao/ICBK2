@@ -1,0 +1,49 @@
+### 1. TF 广播节点
+
+```
+ros2 run delivery_car tf_broadcaster
+```
+
+新开终端，启动 rviz2 查看 tf
+
+```
+rviz2
+```
+
+rviz Fixed Frame 设置：base_link
+
+### 2. 服务通信（加法服务）
+
+终端 A（服务端）
+
+```
+ros2 run delivery_car service_node
+```
+
+终端 B（客户端调用）
+
+```
+ros2 service call /add_two_ints example_interfaces/srv/AddTwoInts '{a: 10, b: 20}'
+```
+
+### 3. 参数节点
+
+默认参数启动
+
+```
+ros2 run delivery_car param_node
+```
+
+自定义参数启动
+
+```
+ros2 run delivery_car param_node --ros-args -p robot_name:="my_car" -p speed:=2.5
+```
+
+```
+
+## 使用nano创建README.md
+```bash
+cd ~/delivery_ws/src/delivery_car
+nano README.md
+```
