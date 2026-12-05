@@ -1,0 +1,10 @@
+1. tf_broadcaster.py：动态TF广播，发布base_link到子坐标系的坐标变换，可在rviz2可视化查看坐标系。
+2. service_node.py：加法服务端，接收两个整数请求，返回相加结果sum。
+3. param_node.py：参数节点，读取机器人名称、速度参数，支持启动时自定义传参。
+环境
+Ubuntu26.04 + ROS2 Rolling
+
+ 编译命令
+```bash
+colcon build
+source install/setup.bash
