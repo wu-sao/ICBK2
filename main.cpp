@@ -1,63 +1,71 @@
 #include <opencv2/opencv.hpp>
 #include <vector>
-#include <string>
-#include <filesystem>
+#include <iostream>
 
 using namespace cv;
 using namespace std;
 
-int detectGreenBullet(Mat& src, Mat& dst)
+// 检测绿色弹丸，返回弹丸数量，在图上画框
+int detectGreenBullet(Mat &src, Mat &dst)
 {
     dst = src.clone();
-    Mat gray, binary;
-    cvtColor(src, gray, COLOR_BGR2GRAY);
+    Mat hsv, mask;
+    // HSV绿色阈值，可按需微调
+    cvtColor(src, hsv, COLOR_BGR2HSV);
+    Scalar lower_green = Scalar(35, 60, 40);
+    Scalar upper_green = Scalar(77, 255, 255);
+    inRange(hsv, lower_green, upper_green, mask);
 
-    adaptiveThreshold(gray, binary, 255, ADAPTIVE_THRESH_GAUSSIAN_C, THRESH_BINARY_INV, 11,2);
+    // 形态学操作去噪
     Mat kernel = getStructuringElement(MORPH_ELLIPSE, Size(3,3));
-    morphologyEx(binary, binary, MORPH_CLOSE, kernel);
-    morphologyEx(binary, binary, MORPH_OPEN, kernel);
+    morphologyEx(mask, mask, MORPH_OPEN, kernel);
+    morphologyEx(mask, mask, MORPH_CLOSE, kernel);
 
     vector<vector<Point>> contours;
     vector<Vec4i> hierarchy;
-    findContours(binary, contours, hierarchy, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE);
+    findContours(mask, contours, hierarchy, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE);
 
-    int count = contours.size();
-    drawContours(dst, contours, -1, Scalar(0,0,255),2);
+    int count = 0;
+    for(auto &cont : contours)
+    {
+        double area = contourArea(cont);
+        // 面积阈值，过滤很小噪点，根据你的图片调
+        if(area < 25)
+            continue;
 
-    putText(dst, "Count:" + to_string(count), Point(20,40), FONT_HERSHEY_SIMPLEX,1.2,Scalar(0,0,255),2);
-    imwrite("output/binary_mask.jpg", binary);
+        // 圆形度计算：圆形度 = 4π*面积 / (周长^2)
+        double perimeter = arcLength(cont, true);
+        double circularity = 4 * CV_PI * area / (perimeter * perimeter);
+        // 圆形物体，圆形度接近1，低于0.4直接过滤杂物
+        if(circularity < 0.4)
+            continue;
+
+        count++;
+        Rect rect = boundingRect(cont);
+        rectangle(dst, rect, Scalar(0,0,255), 2);
+        putText(dst, to_string(count), Point(rect.x, rect.y-5), FONT_HERSHEY_SIMPLEX, 0.45, Scalar(0,0,255), 1);
+    }
+
+    imwrite("mask_result.jpg", mask); // 保存掩码图片
     return count;
 }
 
 int main()
 {
-    vector<string> img_names = {
-        "img1.jpg",
-        "img2.jpg",
-        "img3.jpg",
-        "img4.jpg",
-        "img5.jpg"
-    };
-    filesystem::create_directory("output");
-
-    for(auto &name : img_names)
+    vector<string> img_names = {"img1.jpg", "img2.jpg", "img3.jpg", "img4.jpg", "img5.jpg"};
+    for(auto name : img_names)
     {
         Mat src = imread(name);
         if(src.empty())
         {
-            cout << name << " >>> 图片读取失败！！" << endl;
+            cout << "图片读取失败：" << name << endl;
             continue;
         }
-        // 这一行是新增：打印图片宽高，用来确认读到图片
-        cout << name << " >>> 读取成功, 图像宽:" << src.cols << " 高:" << src.rows << endl;
-
-        Mat dst;
-        int num = detectGreenBullet(src, dst);
-        string save_path = "output/" + name;
-        imwrite(save_path, dst);
-        cout << name << " 检测绿色弹丸数量,调整HSV阈值：" << num << "\n" << endl;
+        Mat result;
+        int num = detectGreenBullet(src, result);
+        cout << name << " 检测到弹丸数量：" << num << endl;
+        imwrite("out_" + name, result);
     }
     return 0;
 }
 
-    
