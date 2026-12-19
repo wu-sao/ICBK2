@@ -5,7 +5,7 @@
 using namespace cv;
 using namespace std;
 
-// 检测绿色弹丸，返回弹丸数量，在图上画框
+// 最终版本，微调HSV与面积阈值，优化粘连小球识别
 int detectGreenBullet(Mat &src, Mat &dst)
 {
     dst = src.clone();
