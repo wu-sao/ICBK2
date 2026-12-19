@@ -55,8 +55,9 @@ int main()
         int num = detectGreenBullet(src, dst);
         string save_path = "output/" + name;
         imwrite(save_path, dst);
-        cout << name << " 检测绿色弹丸数量：" << num << "\n" << endl;
+        cout << name << " 检测绿色弹丸数量,调整HSV阈值：" << num << "\n" << endl;
     }
     return 0;
 }
 
+    
