@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/aaa/ros2_ws/img_test/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

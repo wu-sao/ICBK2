@@ -1,0 +1,3 @@
+/home/aaa/ros2_ws/img_test/build/CMakeFiles/detect.dir
+/home/aaa/ros2_ws/img_test/build/CMakeFiles/edit_cache.dir
+/home/aaa/ros2_ws/img_test/build/CMakeFiles/rebuild_cache.dir
