@@ -5,81 +5,68 @@
 using namespace cv;
 using namespace std;
 
-int detectGreenBullet(Mat& src, Mat& dst)
+// 绿色弹丸检测函数
+int detectGreenBullet(Mat &src, Mat &result)
 {
-    dst = src.clone();
-    Mat blur, hsv;
-    GaussianBlur(src, blur, Size(5,5), 0);
-    cvtColor(blur, hsv, COLOR_BGR2HSV);
+    Mat hsv, mask;
+    cvtColor(src, hsv, COLOR_BGR2HSV);
 
-    // 两组HSV，同时捕获浅绿（img1）和深绿（img5）
-    Scalar lower_light = Scalar(10, 12, 12);
-    Scalar upper_light = Scalar(85, 255, 255);
-    Scalar lower_dark = Scalar(60, 20, 10);
-    Scalar upper_dark = Scalar(100, 255, 255);
+    // HSV绿色阈值
+    Scalar lower_green = Scalar(35, 60, 40);
+    Scalar upper_green = Scalar(77, 255, 255);
+    inRange(hsv, lower_green, upper_green, mask);
 
-    Mat mask1, mask2, mask;
-    inRange(hsv, lower_light, upper_light, mask1);
-    inRange(hsv, lower_dark, upper_dark, mask2);
-    mask = mask1 | mask2;
-
+    // 形态学操作去噪
     Mat kernel = getStructuringElement(MORPH_ELLIPSE, Size(3,3));
-    morphologyEx(mask, mask, MORPH_CLOSE, kernel);
     morphologyEx(mask, mask, MORPH_OPEN, kernel);
+    morphologyEx(mask, mask, MORPH_CLOSE, kernel);
 
     vector<vector<Point>> contours;
     vector<Vec4i> hierarchy;
     findContours(mask, contours, hierarchy, RETR_EXTERNAL, CHAIN_APPROX_SIMPLE);
 
+    result = src.clone();
     int count = 0;
-    for(auto &cont : contours)
+
+    for(size_t i = 0; i < contours.size(); i++)
     {
-        double area = contourArea(cont);
-        // 提高最小面积，过滤img2微小噪点
-        if(area < 40 || area > 1400) continue;
+        double area = contourArea(contours[i]);
+        // ========== 过滤参数（重点，滤除瓶盖） ==========
+        if(area < 40 || area > 300)
+            continue;
 
-        double perimeter = arcLength(cont, true);
-        if(perimeter < 1) continue;
+        double perimeter = arcLength(contours[i], true);
+        double circularity = 4 * CV_PI * area / (perimeter * perimeter);
+        if(circularity < 0.55)
+            continue;
 
-        double roundness = 4 * CV_PI * area / (perimeter * perimeter);
-        // 圆形度收紧，减少不规则背景
-        if(roundness > 0.52)
-        {
-            count++;
-            drawContours(dst, vector<vector<Point>>{cont}, 0, Scalar(0,0,255),2);
-        }
+        // 绘制红圈
+        Point2f center;
+        float radius;
+        minEnclosingCircle(contours[i], center, radius);
+        circle(result, center, (int)radius, Scalar(0,0,255), 2);
+        count++;
     }
-
-    putText(dst, "Count:" + to_string(count), Point(30,40), FONT_HERSHEY_SIMPLEX,1.2,Scalar(0,0,255),2);
-    imwrite("output/green_mask.jpg", mask);
+    putText(result, "Count:" + to_string(count), Point(20,40), FONT_HERSHEY_SIMPLEX, 1, Scalar(0,0,255),2);
     return count;
 }
 
 int main()
 {
-    vector<string> img_names = {
-        "img1.jpg",
-        "img2.jpg",
-        "img3.jpg",
-        "img4.jpg",
-        "img5.jpg"
-    };
-
-    for(auto &name : img_names)
+    vector<string> img_names = {"img1.jpg","img2.jpg","img3.jpg","img4.jpg","img5.jpg"};
+    for(auto name : img_names)
     {
-        Mat src = imread(name);
-        if(src.empty())
+        Mat img = imread(name);
+        if(img.empty())
         {
-            cout << name << " >>> 图片读取失败！！" << endl;
+            cout << name << " >>> 图片读取失败" << endl;
             continue;
         }
-        cout << name << " >>> 读取成功, w:" << src.cols << " h:" << src.rows << endl;
-
-        Mat dst;
-        int num = detectGreenBullet(src, dst);
-        string save_path = "output/" + name;
-        imwrite(save_path, dst);
-        cout << name << " 检测绿色弹丸数量：" << num << "\n" << endl;
+        cout << name << " >>> 读取成功，w:" << img.cols << " h:" << img.rows << endl;
+        Mat out_img;
+        int num = detectGreenBullet(img, out_img);
+        cout << name << " 检测绿色弹丸数量: " << num << endl;
+        imwrite("out_"+name, out_img);
     }
     return 0;
 }
